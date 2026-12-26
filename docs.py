@@ -1,24 +1,18 @@
 """Two tools backed by a local copy of Lanchain's documentation"""
 
 import re
-from pathlib import Path
-
 import httpx
 from fastmcp import FastMCP
 
 DOCS_URL = "https://docs.langchain.com/llms-full.txt"
-CACHE_FILE = Path(__file__).with_name(name="llms-full.txt")
 DOWNLOAD_TIMEOUT_SECONS = 60
 
 
 def load_docs() -> dict[str, str]:
     """Download the export once and index each page by it's source URL."""
-    if CACHE_FILE.exists():
-        text = CACHE_FILE.read_text(encoding="utf-8")
-    else:
-        response = httpx.get(url=DOCS_URL, timeout=DOWNLOAD_TIMEOUT_SECONS)
-        response.raise_for_status()
-        text = response.text
+    response = httpx.get(url=DOCS_URL, timeout=DOWNLOAD_TIMEOUT_SECONS)
+    response.raise_for_status()
+    text = response.text
 
     pages = {}
     for section in re.split(pattern=r"\n# .+\nSource: ", string=text)[1:]:
@@ -27,8 +21,6 @@ def load_docs() -> dict[str, str]:
 
     if not pages:
         raise ValueError("No documentation pages found. Check the export format.")
-    if not CACHE_FILE.exists():
-        CACHE_FILE.write_text(data=text, encoding="utf-8")
     return pages
 
 docs = load_docs()
